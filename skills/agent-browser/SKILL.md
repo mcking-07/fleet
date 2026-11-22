@@ -66,7 +66,7 @@ Agents fail on waits more than selectors. Wait for the thing you expect, never a
 ```bash
 agent-browser wait --text "Success"        # text appears
 agent-browser wait --url "**/dashboard"    # URL pattern
-agent-browser wait --load networkidle      # SPA catch-all
+agent-browser wait --load networkidle      # only for pages known to go quiet
 agent-browser wait --fn "window.ready"     # JS condition
 ```
 

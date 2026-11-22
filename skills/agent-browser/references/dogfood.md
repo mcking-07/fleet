@@ -10,7 +10,7 @@ Only the target URL is required. Session named after the slugified domain, outpu
 
 ## Workflow
 
-- Setup. Create output dirs, copy `$(agent-browser skills path dogfood)/templates/dogfood-report-template.md` as the report, open a named session, wait for network idle. Log in when needed, then save state.
+- Setup. Create output dirs, copy `$(agent-browser skills path dogfood)/templates/dogfood-report-template.md` as the report, open a named session, wait for the first page's main content. Log in when needed, then save state.
 - Survey. Annotated screenshot plus snapshot. Map the sections to visit.
 - Sweep. Work top navigation first, then features, then edge cases: empty states, errors, boundaries, end-to-end create-edit-delete, console on every page. Stop and write each issue the moment it reproduces. Never batch for later.
 - Report. Fix severity counts, close the session, report totals plus the worst items.
