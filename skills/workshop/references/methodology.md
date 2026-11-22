@@ -14,6 +14,7 @@ Work the tree in rounds. Each round:
 - Ask every frontier question in one numbered batch.
 - For each question, give your recommended answer with reasoning.
 - Wait for the user's answers.
+- Treat each skipped question as settled on your recommendation.
 - Recompute the frontier based on what just settled.
 
 A question whose answer depends on another question still open in this round belongs to a later round.
