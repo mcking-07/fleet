@@ -46,6 +46,8 @@ Open the page, snapshot it, act on its `@eN` refs, and snapshot again.
 
 Refs die on every page change: navigation, submit, re-render, dialog. Always re-snapshot before the next ref interaction. Never share the unnamed default session. It is one browser for every agent on the machine and it persists across conversations.
 
+Before you report that a page works, use its main control, then run `agent-browser errors`. Report every error it lists.
+
 ## Research Loop
 
 Search first with websearch, then verify in the browser. Search finds candidates, the browser confirms against the live page.
@@ -58,6 +60,14 @@ agent-browser screenshot page.png                    # visual check when layout 
 ```
 
 Cite sources for research findings. A claim without the URL it came from does not ship.
+
+## Local Apps
+
+- When the user says a dev server is running, use it. Do not start a second one.
+- Before you start a server, check its port with `lsof -i :<port>`.
+- When the port is busy, find the process. Stop it only when this task started it. Otherwise ask the user.
+- Start the server in the background, with its output in a log file. Wait until its URL answers, with a timeout.
+- When you are done, stop the server's whole process group, not only the shell that started it. Then check that the port is free.
 
 ## Waiting
 
