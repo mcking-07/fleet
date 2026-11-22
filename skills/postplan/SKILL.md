@@ -48,7 +48,7 @@ Restart if the artifact has any three of these:
 - Emoji as section markers
 - Glass morphism, frosted blur, animated backgrounds
 - A header with a logo placeholder
-- A visual identity invented for this one artifact
+- A visual identity invented for this one artifact, when the user did not ask for one
 
 ## Viewer Experience
 

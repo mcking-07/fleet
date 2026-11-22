@@ -1,6 +1,6 @@
 ---
 name: frontend-design
-description: Design direction plus implementation patterns for web UI - typography, color, motion, layout, performance, accessibility and UI review. Use when the user wants to build or change a website, landing page, dashboard, React component, or html/css layout, or to review or audit UI code. Avoid for backend logic, database design, infrastructure, or static non-interactive content.
+description: Design direction plus implementation patterns for web UI - typography, color, motion, layout, performance, accessibility and UI review. Use when the user wants to build or change a website, landing page, dashboard, React component, or html/css layout, or to review or audit UI code. Avoid for backend logic, database design, or infrastructure.
 metadata:
   agents: ["claude", "codex", "opencode", "pi", "prime-agent"]
 ---
@@ -31,9 +31,9 @@ Ground Rules and Platform APIs apply in both cases. The Motion section applies o
 
 ## Visual Direction
 
-Commit to a deliberate visual direction. Decide the one thing someone will remember about this interface. Make that one thing bold, and keep the rest quiet.
+Commit to a deliberate visual direction, drawn from the subject and its audience. Decide the one thing someone will remember about this interface. Make that one thing bold, and keep the rest quiet.
 
-Before building, test the visual direction against the brief. If any part reads like the default you would produce for any similar page, revise it. Say what changed and why. Start building only once the plan is specific to this brief. The brief's own words always win, including when it asks for a look this skill would otherwise avoid.
+Before building, write the direction down as a short plan of colors, type, and layout. Test the plan against the brief. If any part reads like the default you would produce for any similar page, revise it. Say what changed and why. Start building only once the plan is specific to this brief. The brief's own words always win, including when it asks for a look this skill would otherwise avoid.
 
 ## Anti-Patterns
 
