@@ -33,6 +33,14 @@ Upload takes three calls. The tool descriptions cover each step.
 
 The upload is done only when `slack_read_file` returns the local bytes. No tool deletes a file, so a wrong upload must be removed in Slack by hand.
 
+## Channel Posts
+
+- Open a status update with `<!here>` and a one-line summary, even when the user does not ask for the tag.
+- In an incident post, say what broke, its state, what happened, and why.
+- Prefer blocks and tables over plain text for structured content, such as metrics or comparisons.
+- When the content is too long for one message, upload it as a file and post a short summary with it.
+- Put a follow-up in the thread of the post it continues.
+
 ## Operational Rules
 
 | Rule         | Detail                                                                                                                                                           |
@@ -40,7 +48,7 @@ The upload is done only when `slack_read_file` returns the local bytes. No tool 
 | Identity     | Every call acts as the user. The server accepts user tokens only, so there is no bot path                                                                        |
 | Large output | Search and history return large formatted text. Pass `response_format: "concise"`, and narrow with `limit`, `oldest`, `latest`, and `cursor`                     |
 | Timezone     | The user is in IST. Slack timestamps are UTC epoch seconds                                                                                                       |
-| Voice        | Lowercase, casual, terse, no em dashes. One message with line breaks, not several. `(via <your agent name>)` only when the recipient should know it is the agent |
+| Voice        | Lowercase, casual, terse, no em dashes. One message per topic, with line breaks. `(via <your agent name>)` only when the recipient should know it is the agent   |
 
 ## Error Handling
 
