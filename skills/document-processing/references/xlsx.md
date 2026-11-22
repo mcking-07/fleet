@@ -46,10 +46,21 @@ Use this convention unless the template has its own:
 openpyxl writes formulas without results. Excel calculates them on open. Previews such as Quick Look, mail clients, and web viewers show empty cells.
 
 - Set `wb.calculation.fullCalcOnLoad = True` before saving. Excel then recalculates every formula on open.
-- Run `docproc.py recalc FILE --out PATH`. It recalculates in LibreOffice and lists every error by cell.
-- Fix each error and run `recalc` again until the list is empty.
+- Run `docproc.py recalc FILE --out PATH`. It writes LibreOffice's formula results into a copy of FILE and changes nothing else.
+- Fix the cells listed under `errors` and `unbalanced_brackets`. Run `recalc` again until both lists are empty.
+- Deliver the `recalc` output. Its cached results show in every viewer.
 
-The recalculated copy holds cached results, so every viewer shows numbers. In testing it kept number formats, fonts, fills, column widths, freeze panes, conditional formats, data validation, defined names, and charts. Deliver the copy when the recipient may use a viewer that does not calculate. Deliver the openpyxl file with `fullCalcOnLoad` for workbooks with pivot tables, slicers, or macros, because LibreOffice may rewrite those parts.
+`recalc` also lists these cells:
+
+| Key                   | Meaning                                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `unbalanced_brackets` | Formulas with a missing bracket. LibreOffice fixes them without a warning. Excel offers to repair the file                |
+| `empty_results`       | Formulas that got no result. The cell keeps its old cached value                                                          |
+| `stored_errors`       | Cells that hold an error value without a formula. When FILE came from a template, check whether the template has them too |
+
+An empty error list does not prove the formulas are right. A range off by one row still calculates without errors. Before you fill a grid, write two or three formulas and check their values.
+
+Inside an array formula range, only the first cell gets a new result.
 
 ### Functions
 
@@ -71,7 +82,10 @@ Older functions such as `SUM`, `SUMIFS`, `INDEX`, and `MATCH` need no prefix. Li
 - In a merged range, only the top-left cell holds a value.
 - Column widths are in characters, not pixels.
 - Loading a workbook keeps charts and images, and drops shapes and text boxes. To keep text boxes, see Restore Text Boxes After a Save.
+- Loading without `rich_text=True` and then saving removes partial bold and italic from cell text.
+- A formula cell does not take the number format of its inputs. Set `number_format` on each new formula cell. A date without one shows as a number such as 46027.
 - `openpyxl.chart` creates native charts, such as `BarChart`, `LineChart`, and `PieChart`, bound to cell ranges.
+- openpyxl writes charts without the corner and axis settings, so Excel draws rounded corners and hides the axes. Set `chart.roundedCorners = False`. On a chart with axes, also set `chart.x_axis.delete = False` and `chart.y_axis.delete = False`.
 
 ```python
 from openpyxl import Workbook
@@ -90,6 +104,9 @@ sheet["B2"].font = Font(color="0000FF")
 sheet.freeze_panes = "A2"
 chart = BarChart()
 chart.add_data(Reference(sheet, min_col=2, min_row=1, max_row=3), titles_from_data=True)
+chart.roundedCorners = False
+chart.x_axis.delete = False
+chart.y_axis.delete = False
 sheet.add_chart(chart, "D2")
 workbook.calculation.fullCalcOnLoad = True
 workbook.save("model.xlsx")

@@ -52,22 +52,29 @@ reference.save("ref.docx")
 
 ### Replace Placeholders
 
-Word splits paragraph text into runs at arbitrary points. A placeholder such as `{amount}` can arrive as `Total: {amo` and `unt}`, so replacing run by run misses it. Replace at paragraph level. Keep the first run, which keeps its formatting.
+Word splits paragraph text into runs at arbitrary points. A placeholder such as `{amount}` can arrive as `Total: {amo` and `unt}`, so replacing run by run misses it. The function below finds the placeholder across runs. The new text takes the formatting of the run where the placeholder starts. Other runs keep their text and formatting.
 
 ```python
 from docx import Document
 
 
 def replace_in_paragraph(paragraph, old, new):
-  if old not in paragraph.text:
-    return
+  runs = paragraph.runs
+  start = "".join(run.text for run in runs).find(old)
 
-  text = paragraph.text.replace(old, new)
+  while start != -1:
+    end, position, first = start + len(old), 0, True
 
-  for run in paragraph.runs[1:]:
-    run.text = ""
+    for run in runs:
+      run_start, position = position, position + len(run.text)
 
-  paragraph.runs[0].text = text
+      if position <= start or run_start >= end:
+        continue
+
+      run.text = run.text[: max(start - run_start, 0)] + (new if first else "") + run.text[end - run_start :]
+      first = False
+
+    start = "".join(run.text for run in runs).find(old, start + len(new))
 
 
 document = Document("template.docx")

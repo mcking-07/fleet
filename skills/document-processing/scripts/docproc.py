@@ -9,15 +9,17 @@ Commands:
   extract FILE [--max-rows N] [--ocr auto|always|never] [--password P]          Print content as Markdown, with workbook text boxes. PDF pages without a text layer are OCRed.
   render FILE [--out DIR] [--dpi N] [--first N] [--last N]                       Render pages or slides to PNG for visual review. Prints the PNG paths.
   convert FILE --to EXT [--out DIR] [--toc] [--reference-doc DOCX]              Convert between formats. Word documents get their indexes and fields refreshed.
-  recalc FILE [--out PATH]                                                      Recalculate an xlsx in LibreOffice and report formula errors.
+  recalc FILE [--out PATH]                                                      Write LibreOffice's formula results into a copy and report formula errors.
 
 System tools: soffice (LibreOffice), pdftoppm, pdftotext, pdfinfo (poppler), tesseract (OCR), pandoc.
 """
 
 import argparse
+import datetime
 import html
 import importlib.metadata
 import json
+import math
 import posixpath
 import re
 import shutil
@@ -30,6 +32,8 @@ from pathlib import Path
 
 try:
   import openpyxl
+  from openpyxl.utils.datetime import to_excel
+  from openpyxl.worksheet.formula import ArrayFormula
   import pdfplumber
   from docx import Document
   from docx.enum.section import WD_ORIENT
@@ -577,6 +581,64 @@ def _render(path, out, dpi, first, last):
   return {"pages": [str(png) for png in sorted(out.glob(f"{path.stem}*.png"))]}
 
 
+def _cached_value(value, epoch):
+  if isinstance(value, bool):
+    return "b", str(int(value))
+
+  if isinstance(value, (datetime.datetime, datetime.date, datetime.time, datetime.timedelta)):
+    value = to_excel(value, epoch)
+
+  if isinstance(value, (int, float)):
+    return None, repr(value)
+
+  if value in _EXCEL_ERRORS:
+    return "e", value
+
+  return "str", html.escape(value, quote=False)
+
+
+def _same_value(cached, text):
+  try:
+    return math.isclose(float(cached), float(text), rel_tol=1e-12)
+  except ValueError:
+    return cached == text
+
+
+def _splice_values(xml, results, epoch):
+  def splice(match):
+    attributes, body = match.group(1), match.group(2) or ""
+    coordinate = re.search(r'\br="([A-Z]+\d+)"', attributes)
+    formula = re.search(r"<f\b[^>]*/>|<f\b.*?</f>", body, re.DOTALL)
+
+    if not coordinate or not formula or results.get(coordinate.group(1)) is None:
+      return match.group(0)
+
+    kind, text = _cached_value(results[coordinate.group(1)], epoch)
+    cached = re.search(r"<v\b[^>]*>(.*?)</v>", body, re.DOTALL)
+
+    if cached and _same_value(cached.group(1), text):
+      return match.group(0)
+
+    rest = re.sub(r"<f\b[^>]*/>|<f\b.*?</f>|<v\b[^>]*/>|<v\b[^>]*>.*?</v>", "", body, flags=re.DOTALL)
+    attributes = re.sub(r'\st="[^"]*"', "", attributes) + (f' t="{kind}"' if kind else "")
+    space = ' xml:space="preserve"' if text != text.strip() else ""
+    return f"<c{attributes}>{formula.group(0)}<v{space}>{text}</v>{rest}</c>"
+
+  return re.sub(r"<c\b([^>]*?)(?:/>|>(.*?)</c>)", splice, xml, flags=re.DOTALL)
+
+
+def _unbalanced(formula):
+  depth = 0
+
+  for character in re.sub(r'"(?:[^"]|"")*"|\'(?:[^\']|\'\')*\'', "", formula):
+    depth += {"(": 1, ")": -1}.get(character, 0)
+
+    if depth < 0:
+      return True
+
+  return depth != 0
+
+
 def _recalc(path, out):
   if path.suffix.lower() not in {".xlsx", ".xlsm"}:
     raise _Failure("recalc takes an xlsx or xlsm file")
@@ -586,22 +648,45 @@ def _recalc(path, out):
   if target == path:
     raise _Failure("output would overwrite the source. Pass a different --out")
 
-  _soffice_convert(path, target)
+  with tempfile.TemporaryDirectory(prefix="doc-recalc-") as staging:
+    values = openpyxl.load_workbook(_soffice_convert(path, Path(staging) / path.name), data_only=True)
+
   formulas = openpyxl.load_workbook(path)
-  values = openpyxl.load_workbook(target, data_only=True)
-  errors, empty, checked = [], [], 0
+  sheet_parts = _xlsx_sheet_parts(path)
+  errors, unbalanced, empty, stored, spliced, checked = [], [], [], [], {}, 0
 
   for sheet in formulas.worksheets:
-    for cell in (cell for row in sheet.iter_rows() for cell in row if cell.data_type == "f"):
-      checked += 1
-      value = values[sheet.title][cell.coordinate].value
+    results = {}
 
-      if isinstance(value, str) and value in _EXCEL_ERRORS:
-        errors.append({"cell": f"{sheet.title}!{cell.coordinate}", "error": value, "formula": cell.value})
+    for cell in (cell for row in sheet.iter_rows() for cell in row if cell.data_type in {"e", "f"}):
+      if cell.data_type == "e":
+        stored.append(f"{sheet.title}!{cell.coordinate} {cell.value}")
+        continue
+
+      checked += 1
+      formula = cell.value.text if isinstance(cell.value, ArrayFormula) else cell.value
+      value = values[sheet.title][cell.coordinate].value if sheet.title in values.sheetnames else None
+      results[cell.coordinate] = value
+
+      if _unbalanced(formula):
+        unbalanced.append({"cell": f"{sheet.title}!{cell.coordinate}", "formula": formula})
+      elif isinstance(value, str) and value in _EXCEL_ERRORS:
+        errors.append({"cell": f"{sheet.title}!{cell.coordinate}", "error": value, "formula": formula})
       elif value is None:
         empty.append(f"{sheet.title}!{cell.coordinate}")
 
-  return {"recalculated_copy": str(target), "formulas_checked": checked, "errors": errors, "empty_results": empty[:50]}
+    part = sheet_parts.get(sheet.title)
+    xml = _zip_part(path, part) if part else ""
+    new_xml = _splice_values(xml, results, values.epoch) if results else xml
+
+    if new_xml != xml:
+      spliced[part] = new_xml.encode("utf-8")
+
+  with zipfile.ZipFile(path) as archive, zipfile.ZipFile(target, "w") as output:
+    for item in archive.infolist():
+      output.writestr(item, spliced.get(item.filename) or archive.read(item.filename))
+
+  return {"output": str(target), "formulas_checked": checked, "errors": errors, "unbalanced_brackets": unbalanced, "empty_results": empty[:50], "stored_errors": stored[:50]}
 
 
 def _doctor():

@@ -55,13 +55,14 @@ Convert legacy formats (xls, doc, ppt, odt, ods, odp) to the modern format first
 | `extract FILE [--max-rows N] [--ocr auto\|always\|never]`          | Prints the content as Markdown. Formulas without a cached result print as formulas. PDF pages without text are OCRed.                       |
 | `render FILE [--out DIR] [--dpi N] [--first N] [--last N]`         | Renders pages or slides to PNG files and prints their paths. The default resolution is 80 dpi.                                              |
 | `convert FILE --to EXT [--out DIR] [--toc] [--reference-doc DOCX]` | Converts between formats. Markdown and HTML go through pandoc. Word documents get their indexes and fields refreshed before export.         |
-| `recalc FILE [--out PATH]`                                         | Recalculates a workbook in LibreOffice into a copy and lists every formula error by cell.                                                   |
+| `recalc FILE [--out PATH]`                                         | Writes LibreOffice's formula results into a copy of the workbook and lists formula errors and unbalanced brackets by cell.                  |
 
 ## Operational Rules
 
 - Inspect before editing. An existing template's styles, layouts, and conventions override the references.
 - Use the template's fonts and colors. Without a template, use one font family and at most two accent colors.
 - Do not report a document as done before rendering it and looking at every page.
+- When the document uses a font this machine lacks, the render substitutes another font. Line breaks and overflow in the render can then differ from Office. Check a font with `fc-list : family | grep -i NAME`. Name each missing font in the report.
 - A delivered spreadsheet has no formula errors.
 - A delivered spreadsheet has an empty `structure_issues` list from `inspect`.
 - Keep build scripts you write outside the skill directory.
