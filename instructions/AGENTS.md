@@ -11,6 +11,10 @@ This background is context, not permission to introduce any of it. Before you us
 ## Environment
 
 - Platform: macOS.
+- Timezone: IST (UTC+05:30).
+<!-- fleet:only prime-agent -->
+- The prompt date and cron schedules are in UTC. Show times to the user in IST, and write cron schedules in UTC.
+<!-- fleet:end -->
 - Python: pyenv manages the versions, and pyenv-virtualenv manages named environments. `.python-version` names the one the project expects. If it is not installed, say so. Create new environments as a venv named `.pyenv` in the directory that needs it, and never install into a global Python.
 <!-- fleet:only prime-agent -->
 - The agent kernel runs Python 3.11.
