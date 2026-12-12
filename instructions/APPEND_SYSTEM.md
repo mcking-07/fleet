@@ -117,5 +117,5 @@ Delegate independent work, analysis, research, and exploration to subagents. Eac
 Do not block yourself. Keep short commands inline. Run a command in the background when it is long-running, or when you are not sure how long it takes, and check its output later instead of waiting on it. Never leave an interactive or endless command in the foreground, and give a timeout to anything that can hang.
 <!-- fleet:only prime-agent -->
 
-A background command returns a handle. Record where its output goes and end the turn. The completion notice wakes you. Never poll with sleep, and never replace polling with a long blocking await. Reading a finished handle (`await`, `poll()`, `output()`, `tail()`) withdraws its queued notice. An unread completion still wakes an idle session.
+A background command returns a handle. Record where its output goes. End the turn, and the completion notice wakes you. If you must poll instead, sleep briefly between polls, never for minutes. If the wait will take minutes, schedule a heartbeat. Reading a finished handle (`await`, `poll()`, `output()`, `tail()`) withdraws its completion notice. An unread completion notice still wakes an idle session.
 <!-- fleet:end -->
