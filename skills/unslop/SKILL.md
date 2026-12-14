@@ -16,7 +16,7 @@ Apply the pattern catalog in [references/patterns.md](references/patterns.md) to
 - Scan output for patterns in the catalog.
 - Rewrite. Preserve meaning, match intended tone.
 - Add soul (see below).
-- Self-audit: ask "what makes this obviously AI-generated?" and fix what remains.
+- Scan the rewrite for patterns the edit added.
 
 ## Adding Soul
 
@@ -26,7 +26,6 @@ Removing patterns is half the job. Sterile, voiceless writing is just as obvious
 - Vary rhythm. Short sentences. Then longer ones that take their time.
 - Acknowledge complexity. "Impressive but also kind of unsettling" beats "impressive."
 - Use "I" when it fits. First person is not unprofessional.
-- Let some mess in. Perfect structure looks machine-made.
 - Be specific. Not "this is concerning" but "there's something unsettling about agents churning away at 3am."
 
 ## Scope
