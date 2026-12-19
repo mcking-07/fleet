@@ -2,7 +2,7 @@
 
 ## Agent IDs
 
-`claude`, `codex`, `opencode`, `pi`, `prime-agent`.
+`claude`, `codex`, `opencode`, `pi`, `prime-agent`, `antigravity`.
 
 ## Frontmatter
 
@@ -33,7 +33,7 @@ metadata:
 - `metadata.agents` lists the agents that get the file, as a flow array. Only fleet reads it; `bin/render` strips it from the output.
 - An unknown ID fails the render. An empty list renders the file for no agent.
 - An agent without a `FLEET_<AGENT>_DIR` line in `.env` is skipped.
-- Codex has no commands. Listing `codex` on a command fails the render.
+- Codex and Antigravity have no commands. Listing `codex` or `antigravity` on a command fails the render.
 
 ## Blocks
 

@@ -2,7 +2,7 @@
 name: slack
 description: Slack workspace operations through Slack's hosted MCP server - read, search, and post messages, and manage canvases, lists, and files as the user. Use when the user mentions Slack, a channel, a DM, a thread, a canvas, or a slack.com URL. Avoid for email, Trello, or Zendesk.
 metadata:
-  agents: ["claude", "codex", "opencode", "pi"]
+  agents: ["claude", "codex", "opencode", "pi", "antigravity"]
 ---
 
 # Slack Skill

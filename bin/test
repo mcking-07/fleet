@@ -13,7 +13,7 @@ import os, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 RENDER = Path(__file__).resolve().parent / "render"
-AGENTS = ["claude", "codex", "opencode", "pi", "prime-agent"]
+AGENTS = ["claude", "codex", "opencode", "pi", "prime-agent", "antigravity"]
 COMMANDS = {"claude": "commands", "opencode": "commands", "pi": "prompts", "prime-agent": "prompts"}
 FOUR = '["claude", "codex", "opencode", "pi"]'
 SECRET = "hook-value-1234"

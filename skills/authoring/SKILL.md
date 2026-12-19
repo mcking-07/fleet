@@ -2,7 +2,7 @@
 name: authoring
 description: Structure and write clear documentation - READMEs, RFCs, PR descriptions, and commit messages. Use when writing, reviewing, or improving documentation, guides, specs, or any structured markdown. Avoid for chat replies, Slack messages, or prose that unslop already covers.
 metadata:
-  agents: ["claude", "codex", "opencode", "pi", "prime-agent"]
+  agents: ["claude", "codex", "opencode", "pi", "prime-agent", "antigravity"]
 ---
 
 # Technical Authoring

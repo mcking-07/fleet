@@ -8,7 +8,7 @@ Every coding agent keeps its own skills, commands, and instruction files. Kept b
 
 fleet keeps one source for all of them. `bin/render` renders each file per agent, fills in secrets from a local `.env`, and links the result into each agent's config folder. Edit once, render, and every agent picks up the change.
 
-It supports Claude Code (`claude`), Codex (`codex`), OpenCode (`opencode`), Pi (`pi`), and Prime Agent (`prime-agent`).
+It supports Claude Code (`claude`), Codex (`codex`), OpenCode (`opencode`), Pi (`pi`), Prime Agent (`prime-agent`), and Antigravity (`antigravity`).
 
 > [!NOTE]
 > Text that differs per agent sits between fleet markers, which are HTML comments. GitHub's Preview hides the markers. To see which text goes to which agent, switch the file to Code view.
@@ -48,7 +48,7 @@ Good to know:
 - `private/` holds the maintainer's private skills and commands, as a submodule with the same `skills/` and `commands/` layout as fleet. Without access, it stays empty, and fleet works without it.
 - To change a private skill or command, commit in `private/`, then commit the new `private` pointer in fleet. `git push` in fleet pushes both.
 - Before your first private change, run `git -C private switch main` and `git config --local push.recurseSubmodules on-demand` once.
-- Codex has no commands. Invoke the skill instead, for example `$example-skill`.
+- Codex and Antigravity have no commands. Invoke the skill instead, for example `$example-skill` in Codex or `/example-skill` in Antigravity.
 
 ## For Agents
 

@@ -2,7 +2,7 @@
 name: unslop
 description: Remove AI tells from prose - filler, hedging, inflated vocabulary, and stock structure, replaced with a human voice. Use when writing, editing, reviewing, or drafting text, documentation, messages, plans, reports, or summaries. Avoid for code, structured data, CLI output, or machine-readable formats.
 metadata:
-  agents: ["claude", "codex", "opencode", "pi", "prime-agent"]
+  agents: ["claude", "codex", "opencode", "pi", "prime-agent", "antigravity"]
 ---
 
 # Prose Editor

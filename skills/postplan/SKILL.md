@@ -2,7 +2,7 @@
 name: postplan
 description: Publish artifacts to PostPlan - documents, reports, specifications, and interactive bundled applications, as one page or a folder of linked pages. Use when the user provides a PostPlan URL, asks for a plan or an artifact, or the output is visual, comparative, interactive, or longer than 100 lines. Avoid for short chat answers, code-only responses, HTML that ships in the product, or when the user explicitly declines PostPlan.
 metadata:
-  agents: ["claude", "codex", "opencode", "pi", "prime-agent"]
+  agents: ["claude", "codex", "opencode", "pi", "prime-agent", "antigravity"]
 ---
 
 # PostPlan Artifact Publisher

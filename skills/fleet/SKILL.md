@@ -2,7 +2,7 @@
 name: fleet
 description: Fleet repo operations - create, edit, adopt, and render the skills, commands, and global instructions shared by every coding agent. Use when creating or changing a skill, command, or global instruction, when a loaded skill resolves into a fleet repo, or when the user mentions fleet or bin/render. Avoid for project code, or for agent runtime config such as settings, sessions, and auth.
 metadata:
-  agents: ["claude", "codex", "opencode", "pi", "prime-agent"]
+  agents: ["claude", "codex", "opencode", "pi", "prime-agent", "antigravity"]
   verbatim: true
 ---
 

@@ -2,7 +2,7 @@
 name: frontend-design
 description: Design direction plus implementation patterns for web UI - typography, color, motion, layout, performance, accessibility and UI review. Use when the user wants to build or change a website, landing page, dashboard, React component, or html/css layout, or to review or audit UI code. Avoid for backend logic, database design, or infrastructure.
 metadata:
-  agents: ["claude", "codex", "opencode", "pi", "prime-agent"]
+  agents: ["claude", "codex", "opencode", "pi", "prime-agent", "antigravity"]
 ---
 
 # Frontend Design Engineering

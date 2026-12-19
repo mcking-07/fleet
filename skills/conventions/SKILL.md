@@ -2,7 +2,7 @@
 name: conventions
 description: Coding conventions for writing and reviewing code - general rules, plus references per language and tool. Use when writing, reviewing, or scaffolding code, scripts, or infrastructure files, or adding a file, layer, or config that has no precedent in the project. Avoid for prose (unslop), documentation (authoring), web UI design (frontend-design), or the markdown of fleet skills (fleet).
 metadata:
-  agents: ["claude", "codex", "opencode", "pi", "prime-agent"]
+  agents: ["claude", "codex", "opencode", "pi", "prime-agent", "antigravity"]
 ---
 
 # Conventions

@@ -33,4 +33,4 @@ After changing `bin/render`, run `bin/test`. Every test must pass.
 
 ## Adding an Agent
 
-Update `bin/render`, the README overview, `.env.example`, and the agent IDs in `skills/fleet/references/syntax.md`.
+Update `bin/render`, `bin/test`, the README overview, `.env.example`, and the agent IDs in `skills/fleet/references/syntax.md`.
