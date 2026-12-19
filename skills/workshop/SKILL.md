@@ -2,7 +2,7 @@
 name: workshop
 description: Collaboratively work through plans, designs, or decisions - stress-test assumptions, surface blind spots, and drive shared understanding. Use when the user wants to workshop, brainstorm, hash out, think through, explore options, or stress-test an idea. Avoid for implementation, debugging, code review, or when the user wants action, not discussion.
 metadata:
-  agents: ["claude", "codex", "opencode", "pi", "prime-agent"]
+  agents: ["claude", "codex", "opencode", "pi", "prime-agent", "antigravity"]
 ---
 
 # Design Workshop

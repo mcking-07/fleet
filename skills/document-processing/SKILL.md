@@ -2,7 +2,7 @@
 name: document-processing
 description: Read, create, edit, convert, and check office documents and PDFs - spreadsheets, Word documents, slide decks, and PDFs, including formulas, templates, forms, OCR, and page rendering. Use when a task reads or produces a spreadsheet, Word document, presentation, or PDF, such as a financial model, report, memo, contract, or pitch deck, or names an xlsx, xlsm, csv, docx, pptx, or pdf file. Avoid for Google Docs or Sheets APIs, web pages, and Markdown that stays Markdown.
 metadata:
-  agents: ["claude", "codex", "opencode", "pi", "prime-agent"]
+  agents: ["claude", "codex", "opencode", "pi", "prime-agent", "antigravity"]
 ---
 
 # Document Processing

@@ -35,6 +35,7 @@ AGENTS = {
   "opencode": {"commands": "commands", "instructions": ["AGENTS.md"]},
   "pi": {"commands": "prompts", "instructions": ["AGENTS.md", "APPEND_SYSTEM.md"]},
   "prime-agent": {"commands": "prompts", "instructions": ["AGENTS.md", "APPEND_SYSTEM.md"]},
+  "antigravity": {"commands": None, "instructions": ["AGENTS.md"]},
 }
 SHARED = "shared"
 

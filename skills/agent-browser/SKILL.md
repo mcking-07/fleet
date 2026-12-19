@@ -2,7 +2,7 @@
 name: agent-browser
 description: Drive a real browser through the agent-browser CLI - research, interaction, screenshots, dogfood QA, and API derivation. Use when the user asks to open a website, read a page, fill a form, click through a flow, screenshot a result, dogfood an app, or derive an API client from traffic. Avoid for keyword search across the web (use websearch first), backend logic, database design, or infrastructure work.
 metadata:
-  agents: ["claude", "codex", "opencode", "pi", "prime-agent"]
+  agents: ["claude", "codex", "opencode", "pi", "prime-agent", "antigravity"]
 ---
 
 # Agent Browser
