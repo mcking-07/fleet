@@ -48,6 +48,7 @@ Good to know:
 - `private/` holds the maintainer's private skills and commands, as a submodule with the same `skills/` and `commands/` layout as fleet. Without access, it stays empty, and fleet works without it.
 - To change a private skill or command, commit in `private/`, then commit the new `private` pointer in fleet. `git push` in fleet pushes both.
 - Before your first private change, run `git -C private switch main` and `git config --local push.recurseSubmodules on-demand` once.
+- To give agents separate variants of a skill, put each variant in its own subfolder, such as `skills/<name>/<variant>/SKILL.md`. Each variant lists one or more agents in `metadata.agents`. A skill or command in `private/` can also share a name with one in fleet. If an agent appears in two variants, `bin/render` fails.
 - Codex and Antigravity have no commands. Invoke the skill instead, for example `$example-skill` in Codex or `/example-skill` in Antigravity.
 
 ## For Agents

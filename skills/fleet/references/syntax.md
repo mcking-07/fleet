@@ -29,7 +29,7 @@ metadata:
 ```
 
 - Skills: `name`, `description`, `metadata`. Commands: `description`, `argument-hint`, `metadata`. Ask before adding any other key.
-- A skill's `name` matches its folder name: lowercase, with hyphens.
+- A skill's `name` matches its skill folder: lowercase, with hyphens. A mismatch fails the render.
 - `metadata.agents` lists the agents that get the file, as a flow array. Only fleet reads it; `bin/render` strips it from the output.
 - An unknown ID fails the render. An empty list renders the file for no agent.
 - An agent without a `FLEET_<AGENT>_DIR` line in `.env` is skipped.

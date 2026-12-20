@@ -22,8 +22,8 @@ Read [references/syntax.md](references/syntax.md) before writing frontmatter, bl
 
 ## Source and Output
 
-- Sources: `skills/<name>/`, `commands/<name>.md`, and `instructions/`.
-- Private sources: `private/skills/<name>/` and `private/commands/<name>.md`, in the `private/` submodule. A name must be unique across fleet and `private/`.
+- Sources: `skills/<name>/`, `commands/<name>.md`, and `instructions/`. A skill with separate implementations per agent can use `<variant>/SKILL.md` subfolders under `skills/<name>/` or `private/skills/<name>/`, with each variant setting `name` to `<name>`.
+- Private sources: `private/skills/<name>/` and `private/commands/<name>.md`, in the `private/` submodule. Fleet and `private/` can share a name when each targets different agents.
 - Output: `rendered/`. It is generated, read-only, and overwritten on the next render.
 - Edit through the repo path, never through an agent's config folder.
 - Everything in `rendered/` is a read-only copy. An edit goes live only after `bin/render --apply`.
@@ -48,7 +48,7 @@ A real skill or command in an agent's config folder is not managed by fleet.
 2. Back it up outside the agent's config folder.
 3. Move it into `skills/<name>/` or `commands/<name>.md`, under `private/` for a private one. Add `metadata.agents`.
 4. Replace secrets, personal values, and machine paths with placeholders. Add each key to `.env`. Add it to `.env.example` too, or to `private/.env.example` for a private one.
-5. When several agents hold a copy, merge them into one source. Keep text that differs per agent in blocks.
+5. When several agents hold a copy, merge them into one source. Keep text that differs per agent in blocks, or split separate implementations into variant subfolders.
 6. Run `bin/render`. When the old entry is a link that points outside fleet, apply with `--replace-links`. Otherwise use `--apply`.
 
 ## Rules

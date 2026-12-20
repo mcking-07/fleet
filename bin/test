@@ -25,6 +25,7 @@ class Sandbox(unittest.TestCase):
     self.fleet = self.home / "fleet"
     (self.fleet / "bin").mkdir(parents=True)
     shutil.copy(RENDER, self.fleet / "bin" / "render")
+
     for agent in AGENTS:
       (self.home / agent / "skills").mkdir(parents=True)
 
@@ -43,14 +44,16 @@ class Sandbox(unittest.TestCase):
     path.write_text(text)
     if mode:
       path.chmod(mode)
-
     return path
 
-  def skill(self, name, body, agents=FOUR, extra=""):
-    return self.write(f"skills/{name}/SKILL.md", f"---\nname: {name}\ndescription: d.\n{extra}metadata:\n  agents: {agents}\n---\n{body}")
+  def skill(self, name, body, agents=FOUR, extra="", prefix="", description="d."):
+    return self.write(f"{prefix}skills/{name}/SKILL.md", f"---\nname: {name}\ndescription: {description}\n{extra}metadata:\n  agents: {agents}\n---\n{body}")
 
-  def command(self, name, body, agents='["claude", "opencode", "pi", "prime-agent"]'):
-    return self.write(f"commands/{name}.md", f"---\ndescription: d.\nmetadata:\n  agents: {agents}\n---\n{body}")
+  def variant(self, name, variant, body, agents, prefix="", description="d."):
+    return self.write(f"{prefix}skills/{name}/{variant}/SKILL.md", f"---\nname: {name}\ndescription: {description}\nmetadata:\n  agents: {agents}\n---\n{body}")
+
+  def command(self, name, body, agents='["claude", "opencode", "pi", "prime-agent"]', prefix="", description="d."):
+    return self.write(f"{prefix}commands/{name}.md", f"---\ndescription: {description}\nmetadata:\n  agents: {agents}\n---\n{body}")
 
   def agent_lines(self, agents=AGENTS):
     return "".join(f"FLEET_{agent.upper().replace('-', '_')}_DIR={self.home / agent}\n" for agent in agents)
@@ -66,6 +69,13 @@ class Sandbox(unittest.TestCase):
   def apply(self, *args):
     result = self.render("--apply", *args)
     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+    return result
+
+  def fail(self, message, *args):
+    result = self.render(*args)
+    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+    self.assertIn(message, result.stderr)
+    self.assertNotIn("Traceback", result.stderr)
     return result
 
   def target(self, agent, name, kind="skills"):
@@ -86,6 +96,7 @@ class Sharing(Sandbox):
     self.skill("odd", "core\n<!-- fleet:only pi -->\npi line\n<!-- fleet:end -->\n")
     self.apply()
     self.assertEqual(self.target("pi", "odd"), "pi/skills/odd")
+
     for agent in ["claude", "codex", "opencode"]:
       self.assertEqual(self.target(agent, "odd"), "shared/skills/odd")
 
@@ -101,8 +112,7 @@ class Sharing(Sandbox):
 
   def test_all_different_shares_nothing(self):
     agents = ["claude", "codex", "pi"]
-    body = "<!-- fleet:only claude -->\nC\n<!-- fleet:end -->\n<!-- fleet:only codex -->\nX\n<!-- fleet:end -->\n"
-    self.skill("apart", body, '["claude", "codex", "pi"]')
+    self.skill("apart", "<!-- fleet:only claude -->\nC\n<!-- fleet:end -->\n<!-- fleet:only codex -->\nX\n<!-- fleet:end -->\n", '["claude", "codex", "pi"]')
     self.apply()
     self.assertEqual([self.target(agent, "apart") for agent in agents], [f"{agent}/skills/apart" for agent in agents])
     self.assertFalse((self.fleet / "rendered/shared/skills/apart").exists())
@@ -183,10 +193,8 @@ class Errors(Sandbox):
       self.write(path, text)
     else:
       self.skill("s", body)
-    result = self.render("--apply")
-    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-    self.assertIn(message, result.stderr)
-    self.assertNotIn("Traceback", result.stderr)
+
+    self.fail(message, "--apply")
     self.assertFalse((self.fleet / "rendered").exists())
     self.assertFalse((self.home / "claude/skills/s").exists())
 
@@ -212,8 +220,7 @@ class Errors(Sandbox):
     self.fails("malformed fleet marker", "<!-- fleet:onl pi -->\n")
 
   def test_unknown_agent_in_metadata(self):
-    text = '---\nname: s\nmetadata:\n  agents: ["bob"]\n---\nx\n'
-    self.fails("unknown agent(s) in metadata.agents: bob", path="skills/s/SKILL.md", text=text)
+    self.fails("unknown agent(s) in metadata.agents: bob", path="skills/s/SKILL.md", text='---\nname: s\nmetadata:\n  agents: ["bob"]\n---\nx\n')
 
   def test_missing_agents(self):
     self.fails("missing metadata.agents", path="skills/s/SKILL.md", text="---\nname: s\ndescription: d.\n---\nx\n")
@@ -234,8 +241,7 @@ class Errors(Sandbox):
 
   def test_placeholder_in_frontmatter(self):
     self.env("X=1\n")
-    text = '---\nname: s\ndescription: "{{fleet:env:X}}"\nmetadata:\n  agents: ["pi"]\n---\nx\n'
-    self.fails("fleet:env is not allowed in frontmatter", path="skills/s/SKILL.md", text=text)
+    self.fails("fleet:env is not allowed in frontmatter", path="skills/s/SKILL.md", text='---\nname: s\ndescription: "{{fleet:env:X}}"\nmetadata:\n  agents: ["pi"]\n---\nx\n')
 
   def test_malformed_env_line(self):
     self.env("not a pair\n")
@@ -351,9 +357,7 @@ class Links(Sandbox):
     rendered.chmod(0o644)
     rendered.write_text("edited\n")
     self.skill("s", "y\n")
-    result = self.render("--apply")
-    self.assertEqual(result.returncode, 2)
-    self.assertIn("edited by hand", result.stderr)
+    self.fail("edited by hand", "--apply")
     self.assertEqual(rendered.read_text(), "edited\n")
     self.apply("--force")
     self.assertTrue(rendered.read_text().endswith("y\n"))
@@ -397,28 +401,20 @@ class Agents(Sandbox):
 
   def test_missing_folder_fails(self):
     self.write(".env", f"FLEET_CLAUDE_DIR={self.home / 'nowhere'}\n")
-    result = self.render()
-    self.assertEqual(result.returncode, 2)
-    self.assertIn("which does not exist", result.stderr)
+    self.fail("which does not exist")
     self.assertFalse((self.home / "nowhere").exists())
 
   def test_no_agents_fails(self):
     self.write(".env", "")
-    result = self.render()
-    self.assertEqual(result.returncode, 2)
-    self.assertIn("no agents enabled", result.stderr)
+    self.fail("no agents enabled")
 
   def test_unknown_agent_key_fails(self):
     self.env("FLEET_CURSOR_DIR=/tmp\n")
-    result = self.render()
-    self.assertEqual(result.returncode, 2)
-    self.assertIn("FLEET_CURSOR_DIR does not name a known agent", result.stderr)
+    self.fail("FLEET_CURSOR_DIR does not name a known agent")
 
   def test_agent_folders_are_not_secrets(self):
     self.skill("s", "{{fleet:env:FLEET_CLAUDE_DIR}}\n")
-    result = self.render()
-    self.assertEqual(result.returncode, 2)
-    self.assertIn("FLEET_CLAUDE_DIR is not set in fleet/.env", result.stderr)
+    self.fail("FLEET_CLAUDE_DIR is not set in fleet/.env")
 
 
 class Copies(Sandbox):
@@ -427,9 +423,9 @@ class Copies(Sandbox):
     self.write("skills/s/references/r.md", "old\n")
     self.apply()
     self.write("skills/s/references/r.md", "new\n")
-    self.assertEqual((self.home / "claude/skills/s/references/r.md").read_text(), "old\n")
+    self.assertEqual(self.seen("claude", "skills/s/references/r.md"), "old\n")
     self.apply()
-    self.assertEqual((self.home / "claude/skills/s/references/r.md").read_text(), "new\n")
+    self.assertEqual(self.seen("claude", "skills/s/references/r.md"), "new\n")
 
   def test_nothing_links_back_to_source(self):
     self.skill("s", "x\n")
@@ -469,26 +465,37 @@ class Copies(Sandbox):
   def test_binary_file_fails(self):
     self.skill("s", "x\n")
     (self.fleet / "skills/s/logo.png").write_bytes(b"\x89PNG\x00\xff")
+    self.fail("binary files are not supported")
+
+  def test_runtime_pycache_in_rendered_is_ignored(self):
+    self.skill("s", "x\n", '["prime-agent"]')
+    self.write("skills/s/src/s.py", "x = 1\n")
+    self.apply()
+    pycache = self.fleet / "rendered/shared/skills/s/src/__pycache__"
+    pycache.mkdir()
+    (pycache / "s.cpython-311.pyc").write_bytes(b"\xcb\x0d\x0d\x0a\x00\xff")
     result = self.render()
-    self.assertEqual(result.returncode, 2)
-    self.assertIn("binary files are not supported", result.stderr)
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+    self.assertIn("nothing to do", result.stdout)
 
 
 class Verbatim(Sandbox):
   def test_examples_pass_through(self):
     body = "Use `<!-- fleet:only <ids> -->` and `{{fleet:env:NAME}}`.\n```md\n<!-- fleet:only pi -->\nx\n<!-- fleet:end -->\n```\n"
-    self.skill("s", body, extra="", agents='["claude", "pi"]\n  verbatim: true')
+    self.skill("s", body, agents='["claude", "pi"]\n  verbatim: true')
     self.write("skills/s/references/syntax.md", body)
     self.apply()
+
     for agent in ["claude", "pi"]:
-      self.assertTrue((self.home / agent / "skills/s/SKILL.md").read_text().endswith(body))
-    self.assertEqual((self.home / "claude/skills/s/references/syntax.md").read_text(), body)
+      self.assertTrue(self.seen(agent, "skills/s/SKILL.md").endswith(body))
+
+    self.assertEqual(self.seen("claude", "skills/s/references/syntax.md"), body)
     self.assertFalse(Path(os.path.realpath(self.home / "claude/skills/s/references/syntax.md")).is_relative_to(self.fleet / "skills"))
 
   def test_flag_is_stripped(self):
     self.skill("s", "x\n", agents='["claude"]\n  verbatim: true')
     self.apply()
-    text = (self.home / "claude/skills/s/SKILL.md").read_text()
+    text = self.seen("claude", "skills/s/SKILL.md")
     self.assertNotIn("verbatim", text)
     self.assertNotIn("metadata", text)
 
@@ -502,15 +509,13 @@ class Verbatim(Sandbox):
     body = "Use `<!-- fleet:only <ids> -->` and `{{fleet:env:NAME}}`.\n"
     self.command("c", body, agents='["claude"]\n  verbatim: true')
     self.apply()
-    text = (self.home / "claude/commands/c.md").read_text()
+    text = self.seen("claude", "commands/c.md")
     self.assertTrue(text.endswith(body))
     self.assertNotIn("verbatim", text)
 
   def test_bad_value_fails(self):
     self.skill("s", "x\n", agents='["claude"]\n  verbatim: yes')
-    result = self.render()
-    self.assertEqual(result.returncode, 2)
-    self.assertIn("metadata.verbatim must be true or false", result.stderr)
+    self.fail("metadata.verbatim must be true or false")
 
 
 class Swap(Sandbox):
@@ -519,11 +524,8 @@ class Swap(Sandbox):
     self.apply()
     self.skill("s", "v2\n")
     self.fleet.chmod(0o555)
-    result = self.render("--apply")
+    self.fail("rendered/ and the links are unchanged", "--apply")
     self.fleet.chmod(0o755)
-    self.assertEqual(result.returncode, 2)
-    self.assertIn("rendered/ and the links are unchanged", result.stderr)
-    self.assertNotIn("Traceback", result.stderr)
     self.assertTrue(self.seen("claude", "skills/s/SKILL.md").endswith("v1\n"))
 
   def test_crash_leftovers_are_cleared(self):
@@ -552,8 +554,8 @@ class Instructions(Sandbox):
 
 class Private(Sandbox):
   def test_private_skill_and_command_render(self):
-    self.write("private/skills/p/SKILL.md", f"---\nname: p\ndescription: d.\nmetadata:\n  agents: {FOUR}\n---\nprivate\n")
-    self.write("private/commands/c.md", '---\ndescription: d.\nmetadata:\n  agents: ["claude", "pi"]\n---\ncmd\n')
+    self.skill("p", "private\n", prefix="private/")
+    self.command("c", "cmd\n", '["claude", "pi"]', prefix="private/")
     self.skill("s", "public\n")
     self.apply()
     self.assertEqual(self.target("claude", "p"), "shared/skills/p")
@@ -567,13 +569,135 @@ class Private(Sandbox):
     self.apply()
     self.assertEqual(self.target("claude", "s"), "shared/skills/s")
 
-  def test_same_name_in_both_fails(self):
+  def test_same_name_with_overlapping_agents_fails(self):
     self.skill("s", "public\n")
-    self.write("private/skills/s/SKILL.md", f"---\nname: s\ndescription: d.\nmetadata:\n  agents: {FOUR}\n---\nprivate\n")
-    result = self.render("--apply")
-    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-    self.assertIn("private/skills/s/SKILL.md: s is also in skills/s/SKILL.md", result.stderr)
+    self.skill("s", "private\n", prefix="private/")
+    self.fail("private/skills/s/SKILL.md: claude is also in skills/s/SKILL.md", "--apply")
     self.assertFalse((self.fleet / "rendered").exists())
+
+  def test_same_name_with_disjoint_agents_renders(self):
+    self.skill("slack", "mcp\n", FOUR)
+    self.skill("slack", "kernel\n", '["prime-agent"]', prefix="private/", description="kernel.")
+    self.write("private/skills/slack/src/slack.py", "x = 1\n")
+    self.command("c", "public\n", '["claude", "opencode"]')
+    self.command("c", "private\n", '["prime-agent"]', prefix="private/", description="private.")
+    self.apply()
+    self.assertEqual(self.target("claude", "slack"), "shared/skills/slack")
+    self.assertEqual(self.target("prime-agent", "slack"), "prime-agent/skills/slack")
+    self.assertIn("mcp\n", self.seen("claude", "skills/slack/SKILL.md"))
+    self.assertIn("kernel\n", self.seen("prime-agent", "skills/slack/SKILL.md"))
+    self.assertTrue((self.home / "prime-agent/skills/slack/src/slack.py").is_file())
+    self.assertFalse((self.home / "claude/skills/slack/src/slack.py").exists())
+    self.assertEqual(self.target("claude", "c.md", "commands"), "shared/commands/c.md")
+    self.assertEqual(self.target("prime-agent", "c.md", "prompts"), "prime-agent/commands/c.md")
+    self.assertIn("private\n", self.seen("prime-agent", "prompts/c.md"))
+
+  def test_same_name_command_with_overlapping_agents_fails(self):
+    self.command("c", "public\n", '["claude", "opencode"]')
+    self.command("c", "private\n", '["claude"]', prefix="private/")
+    self.fail("private/commands/c.md: claude is also in commands/c.md", "--apply")
+    self.assertFalse((self.fleet / "rendered").exists())
+
+
+class Variants(Sandbox):
+  def test_variant_subfolders_render_separate_trees(self):
+    self.variant("s", "mcp", "mcp body\n", '["claude", "codex", "opencode"]', description="mcp desc.")
+    self.variant("s", "kernel", "kernel body\n", '["prime-agent"]', description="kernel desc.")
+    self.write("skills/s/kernel/pyproject.toml", '[project]\nname = "s"\n')
+    self.apply()
+    self.assertEqual(self.target("claude", "s"), "shared/skills/s")
+    self.assertEqual(self.target("prime-agent", "s"), "prime-agent/skills/s")
+    self.assertIn("description: mcp desc.", self.seen("claude", "skills/s/SKILL.md"))
+    self.assertIn("description: kernel desc.", self.seen("prime-agent", "skills/s/SKILL.md"))
+    self.assertTrue((self.home / "prime-agent/skills/s/pyproject.toml").is_file())
+    self.assertFalse((self.home / "claude/skills/s/pyproject.toml").exists())
+
+  def test_mixed_direct_and_variant_fails(self):
+    self.skill("s", "direct\n", '["claude"]')
+    self.variant("s", "alt", "alt\n", '["pi"]')
+    self.fail("cannot have both SKILL.md and variant subfolders")
+
+  def test_stray_entry_in_multi_variant_fails(self):
+    self.variant("s", "a", "a\n", '["claude"]')
+    self.write("skills/s/references/shared.md", "nope\n")
+    self.fail("unexpected entry in skills/s")
+
+  def test_dotfile_in_multi_variant_is_ignored(self):
+    self.variant("s", "a", "a\n", '["claude"]')
+    self.write("skills/s/.DS_Store", "x")
+    self.apply()
+    self.assertTrue((self.home / "claude/skills/s/SKILL.md").exists())
+
+  def test_overlapping_agents_fails_even_when_disabled(self):
+    self.env("", agents=["claude"])
+    self.variant("s", "a", "a\n", '["claude", "pi"]')
+    self.variant("s", "b", "b\n", '["pi"]')
+    self.fail("pi is also in")
+
+  def test_mismatched_frontmatter_name_fails(self):
+    self.write("skills/s/alt/SKILL.md", '---\nname: alt\ndescription: d.\nmetadata:\n  agents: ["claude"]\n---\nx\n')
+    self.fail("name must be s")
+
+  def test_missing_skill_md_fails(self):
+    self.write("skills/s/notes.md", "oops\n")
+    self.fail("skills/s: missing SKILL.md")
+
+  def test_variants_split_across_public_and_private(self):
+    self.variant("s", "mcp", "public mcp\n", '["claude", "codex"]')
+    self.variant("s", "kernel", "private kernel\n", '["prime-agent"]', prefix="private/")
+    self.apply()
+    self.assertEqual(self.target("claude", "s"), "shared/skills/s")
+    self.assertEqual(self.target("prime-agent", "s"), "prime-agent/skills/s")
+    self.assertIn("public mcp\n", self.seen("claude", "skills/s/SKILL.md"))
+    self.assertIn("private kernel\n", self.seen("prime-agent", "skills/s/SKILL.md"))
+
+  def test_transition_single_to_multi_variant_and_back(self):
+    self.skill("s", "single\n", '["claude", "pi"]')
+    self.apply()
+    self.assertEqual(self.target("claude", "s"), "shared/skills/s")
+    self.assertEqual(self.target("pi", "s"), "shared/skills/s")
+
+    shutil.rmtree(self.fleet / "skills/s")
+    self.variant("s", "a", "variant a\n", '["claude"]')
+    self.variant("s", "b", "variant b\n", '["pi"]')
+    self.apply()
+    self.assertEqual(self.target("claude", "s"), "claude/skills/s")
+    self.assertEqual(self.target("pi", "s"), "pi/skills/s")
+    self.assertFalse((self.fleet / "rendered/shared/skills/s").exists())
+
+    shutil.rmtree(self.fleet / "skills/s")
+    self.skill("s", "single again\n", '["claude", "pi"]')
+    self.apply()
+    self.assertEqual(self.target("claude", "s"), "shared/skills/s")
+    self.assertEqual(self.target("pi", "s"), "shared/skills/s")
+    self.assertFalse((self.fleet / "rendered/claude/skills/s").exists())
+    self.assertFalse((self.fleet / "rendered/pi/skills/s").exists())
+
+  def test_runtime_folder_in_variant_links_to_variant_source(self):
+    self.variant("s", "kernel", "k\n", '["prime-agent"]')
+    self.write("skills/s/kernel/scripts/.python-version", "3.12\n")
+    self.apply()
+    venv = self.fleet / "rendered/shared/skills/s/scripts/.pyenv"
+    self.assertEqual(Path(os.readlink(venv)), self.fleet / "skills/s/kernel/scripts/.pyenv")
+
+  def test_variant_diff_masks_secrets(self):
+    self.env(f"TOKEN={SECRET}\n")
+    self.variant("s", "mcp", "mcp\n", '["claude"]')
+    self.variant("s", "kernel", "token: {{fleet:env:TOKEN}}\n", '["prime-agent"]')
+    result = self.render("--diff")
+    self.assertEqual(result.returncode, 0)
+    self.assertIn("{{fleet:env:TOKEN}}", result.stdout)
+    self.assertNotIn(SECRET, result.stdout + result.stderr)
+
+  def test_removing_one_variant_unlinks_only_its_agent(self):
+    self.variant("s", "a", "variant a\n", '["claude"]')
+    self.variant("s", "b", "variant b\n", '["pi"]')
+    self.apply()
+    shutil.rmtree(self.fleet / "skills/s/b")
+    self.apply()
+    self.assertEqual(self.target("claude", "s"), "shared/skills/s")
+    self.assertFalse((self.home / "pi/skills/s").is_symlink())
+    self.assertFalse((self.fleet / "rendered/pi/skills/s").exists())
 
 
 if __name__ == "__main__":
