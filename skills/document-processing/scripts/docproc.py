@@ -82,6 +82,11 @@ Sub Export(source As String, target As String, filterName As String)
 End Sub
 </script:module>
 """
+_RECALC_ON_LOAD = """<?xml version="1.0" encoding="UTF-8"?>
+<oor:items xmlns:oor="http://openoffice.org/2001/registry">
+<item oor:path="/org.openoffice.Office.Calc/Formula/Load"><prop oor:name="OOXMLRecalcMode" oor:op="fuse"><value>0</value></prop></item>
+</oor:items>
+"""
 
 
 class _Failure(Exception):
@@ -143,8 +148,28 @@ def _writer_export(source, target, filter_name):
   return target
 
 
+def _full_calc_on_load(path):
+  if path.suffix.lower() not in {".xlsx", ".xlsm"}:
+    return False
+
+  calc = re.search(r"<(?:\w+:)?calcPr\b[^>]*>", _zip_part(path, "xl/workbook.xml"))
+  return bool(calc and re.search(r'\bfullCalcOnLoad="(?:1|true)"', calc.group(0)))
+
+
+def _with_full_calc_on_load(xml):
+  def flag(match):
+    return re.sub(r'\s+fullCalcOnLoad="[^"]*"', "", match.group(1)) + ' fullCalcOnLoad="1"' + match.group(2)
+
+  return re.sub(r"(<(?:\w+:)?calcPr\b[^>]*?)(\s*/?>)", flag, xml, count=1)
+
+
 def _soffice_convert(source, target):
   with tempfile.TemporaryDirectory(prefix="doc-lo-") as profile, tempfile.TemporaryDirectory(prefix="doc-out-") as staging:
+    if _full_calc_on_load(source):
+      user = Path(profile) / "user"
+      user.mkdir()
+      (user / "registrymodifications.xcu").write_text(_RECALC_ON_LOAD)
+
     _run(["soffice", f"-env:UserInstallation={_profile_url(profile)}", "--headless", "--convert-to", target.suffix[1:], "--outdir", staging, str(source)], _SOFFICE_TIMEOUT)
     produced = Path(staging) / f"{source.stem}{target.suffix}"
 
@@ -264,7 +289,7 @@ def _inspect_xlsx(path):
   formulas = openpyxl.load_workbook(path, keep_vba=path.suffix.lower() == ".xlsm")
   values = openpyxl.load_workbook(path, data_only=True)
   parts = _xlsx_sheet_parts(path)
-  sheets, issues = [], []
+  sheets, issues, results = [], [], []
 
   for sheet in formulas.worksheets:
     cached = values[sheet.title]
@@ -284,6 +309,7 @@ def _inspect_xlsx(path):
 
     formula_cells = [cell for row in sheet.iter_rows() for cell in row if cell.data_type == "f"]
     missing = [cell.coordinate for cell in formula_cells if cached[cell.coordinate].value is None]
+    results += [cached[cell.coordinate].value for cell in formula_cells]
     sheets.append(
       {
         "name": sheet.title,
@@ -302,12 +328,13 @@ def _inspect_xlsx(path):
       }
     )
 
+  placeholders = bool(results) and _full_calc_on_load(path) and all(value == "" or (value == 0 and not isinstance(value, bool)) for value in results)
   return {
     "format": path.suffix.lower().lstrip("."),
     "sheets": sheets,
     "defined_names": list(formulas.defined_names.keys()),
     "has_macros": path.suffix.lower() == ".xlsm",
-    "needs_recalc": any(sheet["formulas_without_cached_value"] for sheet in sheets),
+    "needs_recalc": any(sheet["formulas_without_cached_value"] for sheet in sheets) or placeholders,
     "structure_issues": issues,
   }
 
@@ -615,8 +642,9 @@ def _splice_values(xml, results, epoch):
 
     kind, text = _cached_value(results[coordinate.group(1)], epoch)
     cached = re.search(r"<v\b[^>]*>(.*?)</v>", body, re.DOTALL)
+    stored_kind = re.search(r'\st="([^"]*)"', attributes)
 
-    if cached and _same_value(cached.group(1), text):
+    if cached and (stored_kind.group(1) if stored_kind else "n") == (kind or "n") and _same_value(cached.group(1), text):
       return match.group(0)
 
     rest = re.sub(r"<f\b[^>]*/>|<f\b.*?</f>|<v\b[^>]*/>|<v\b[^>]*>.*?</v>", "", body, flags=re.DOTALL)
@@ -681,6 +709,9 @@ def _recalc(path, out):
 
     if new_xml != xml:
       spliced[part] = new_xml.encode("utf-8")
+
+  if spliced and not _full_calc_on_load(path):
+    spliced["xl/workbook.xml"] = _with_full_calc_on_load(_zip_part(path, "xl/workbook.xml")).encode("utf-8")
 
   with zipfile.ZipFile(path) as archive, zipfile.ZipFile(target, "w") as output:
     for item in archive.infolist():

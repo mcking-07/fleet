@@ -43,11 +43,10 @@ Use this convention unless the template has its own:
 
 ## Formulas and Recalculation
 
-openpyxl writes formulas without results. Excel calculates them on open. Previews such as Quick Look, mail clients, and web viewers show empty cells.
+openpyxl writes formulas without results. xlsxwriter writes 0 as the result of every formula. Both mark the workbook for a full recalculation, so Excel calculates the formulas on open. Previews such as Quick Look, mail clients, and web viewers show empty cells or zeros. `inspect` reports `needs_recalc` for these files.
 
-- Set `wb.calculation.fullCalcOnLoad = True` before saving. Excel then recalculates every formula on open.
-- Run `docproc.py recalc FILE --out PATH`. It writes LibreOffice's formula results into a copy of FILE and changes nothing else.
-- Fix the cells listed under `errors` and `unbalanced_brackets`. Run `recalc` again until both lists are empty.
+- Run `docproc.py recalc FILE --out PATH`. It writes LibreOffice's formula results into a copy of FILE. It marks the copy for a full recalculation in Excel, and changes nothing else.
+- Fix the cells listed under `errors` and `unbalanced_brackets`. Run `recalc` again until both lists are empty, apart from the LibreOffice gaps listed under [Functions](#functions).
 - Deliver the `recalc` output. Its cached results show in every viewer.
 
 `recalc` also lists these cells:
@@ -73,6 +72,8 @@ Functions added after Excel 2010 need the `_xlfn.` prefix when written through o
 | `=_xlfn.CONCAT(A2,A3)`                | `=CONCAT(...)`              |
 
 Older functions such as `SUM`, `SUMIFS`, `INDEX`, and `MATCH` need no prefix. LibreOffice rewrites some formula text when it saves. `FALSE` becomes `FALSE()`, which Excel also reads.
+
+LibreOffice lacks some newer Excel functions, such as `IMAGE` and `PERCENTOF`. `recalc` can report a formula that uses one of them as `#NAME?` under `errors`. When Excel supports the function, leave the formula as it is.
 
 ## `openpyxl` Behavior
 
@@ -108,7 +109,6 @@ chart.roundedCorners = False
 chart.x_axis.delete = False
 chart.y_axis.delete = False
 sheet.add_chart(chart, "D2")
-workbook.calculation.fullCalcOnLoad = True
 workbook.save("model.xlsx")
 ```
 
