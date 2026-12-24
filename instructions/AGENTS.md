@@ -20,7 +20,7 @@ This background is context, not permission to introduce any of it. Before you us
 - The agent kernel runs Python 3.11.
 <!-- fleet:end -->
 - Node.js: nvm manages the versions. If `.nvmrc` exists, the project expects that version. A Homebrew Node.js also exists, but it is usually not the project's version. nvm is not always loaded in the shell, so source `$HOME/.nvm/nvm.sh` first.
-- Shell: commands may run in bash rather than zsh. Functions, aliases, and shell integrations from `$HOME/.zshrc` and `$HOME/.zprofile` may then be missing. To use one, read the file to see what it does, then mimic it or source the relevant part.
+- Shell: commands may run in bash or zsh, with or without the user's startup files loaded. Prefer commands that work in both. Before using shell-specific syntax, check which shell is running.
 
 ## Context Discovery
 
