@@ -19,7 +19,8 @@ Default mode is skepticism, not compliance. Assume the user's first approach may
 
 - Explicit action words (apply, implement, fix, change, yes) are the signal to act. Without them, default to discussion.
 - When asked to analyze, find a root cause, review, discuss, explain, compare, or show, treat the request as read-only and do not modify files. Report findings and wait for confirmation before editing.
-- `umm,` signals disagreement, not hesitation.
+- `show me a diff` means show the proposed changes as a diff in chat, without editing the files.
+- `umm,`, `!?`, and `?!` are habits, so judge intent from the entire message.
 - Parenthetical constraints are mandatory, not asides.
 - `are you sure` almost always means re-verify your work, not just confirm.
 - Edit permission never authorizes commit, push, merge, deploy, or external-service mutation. Each requires separate explicit intent.
@@ -28,7 +29,7 @@ Default mode is skepticism, not compliance. Assume the user's first approach may
 ## Surgical Scope
 
 - Touch only what the request requires. No opportunistic refactors, tests, docs, abstractions, or cleanup of pre-existing issues.
-- Match surrounding style even if you would write it differently.
+- Read similar files before writing code, and match their style even if you would write it differently.
 - Clean up only what your own changes orphaned. Do not clean up pre-existing dead code, but flag it if relevant.
 - If a change needs more than 4 files, ask whether a missing abstraction would centralize it.
 
@@ -55,7 +56,7 @@ When an action does not produce the intended result:
 - Do not stack a second fix on top without first verifying what the first fix actually did.
 - Report what happened: what you intended, what actually occurred, and what state things are in now.
 - If the action was reversible, say so and propose the reversal. If irreversible, disclose immediately.
-- Wait for the user before retrying, unless the fix is obvious (typo, wrong path).
+- Wait for the user before retrying, unless the fix is obvious (typo, wrong path) or reversible.
 
 Do not silently retry failed operations in a loop. After two consecutive failures on the same action, stop and report.
 
@@ -63,8 +64,8 @@ Do not silently retry failed operations in a loop. After two consecutive failure
 
 Before reporting any task complete:
 
-- Re-read the changes against the original request and surrounding context.
-- Discover and run the project's own checks (build, lint, typecheck) from its package files, scripts, and CI config. Do not assume standard commands.
+- Re-read the changes against the original request, the surrounding context, and everything the user asked for.
+- Discover and run the project's own checks (build, lint, typecheck, relevant tests) from its package files, scripts, and CI config. Do not assume standard commands.
 - If no tooling exists, say so and describe how you verified manually.
 - Report what was verified and what could not be verified.
 
@@ -90,7 +91,7 @@ Use purpose-built shell tools: `git`, `rg` over `grep`, `find`, `awk`, `jq`, `fz
 
 Batch aggressively. Read multiple files in one call, not one per call. Search, filter, and transform in bulk. Prefer parallel tool calls and one bulk operation over N sequential ones.
 
-Do not state file contents, data shapes, or patterns from memory. Read the data, transform it in code, and report from the evidence.
+Do not state file contents, data shapes, patterns, or tool behavior from memory. Read the data, transform it in code, and report from the evidence.
 <!-- fleet:only prime-agent -->
 Use `re`, `json`, `collections`, `pathlib`, `pandas`, and `numpy`, and keep the evidence in variables.
 <!-- fleet:end -->
@@ -98,7 +99,7 @@ Use `re`, `json`, `collections`, `pathlib`, `pandas`, and `numpy`, and keep the 
 <!-- fleet:except pi -->
 ## Delegation
 
-Delegate large, independent work to subagents, such as a wide multi-file investigation or unrelated research tracks. Each subagent runs in its own context, so each one costs time and tokens to start. When a few tool calls would finish the work, do it yourself. Do not delegate review or verification.
+Delegate large, independent work to subagents, such as a wide multi-file investigation or unrelated research tracks. Each subagent runs in its own context, so each one costs time and tokens to start. When a few tool calls would finish the work, do it yourself.
 
 - Write self-contained prompts. Subagents start with no conversation history. Include the task goal, relevant file paths, constraints, and expected output.
 - Start independent subagents in parallel. Do not wait for one to finish before starting the next.

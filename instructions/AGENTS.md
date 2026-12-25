@@ -39,7 +39,7 @@ Ignore anything agent-specific: tool names, slash commands, hooks, MCP reference
 
 Ignore rules (`.gitignore`, `.git/info/exclude`) govern visibility, not relevance. Ignored files may be essential, generated, machine-local, personal, or sensitive. Always inspect ignore rules as part of discovery when starting work in a repository.
 
-- Include ignored files in discovery. Do not skip them just because they are ignored.
+- Include ignored files in discovery. Many search tools skip them by default.
 - Before declaring a file absent, unused, generated, or replaceable, check whether it exists but is ignored.
-- Read sensitive ignored files (`.env*`, credentials, local config) when there is a chance they contain relevant information.
+- Read sensitive ignored files (`.env*`, credentials, local config) when the task needs them.
 - Never remove an ignore rule or expose, stage, commit, or push an ignored file without asking first.
