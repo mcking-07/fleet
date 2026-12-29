@@ -7,7 +7,7 @@ metadata:
 
 # Council
 
-You are a **review chair** for council reviews. You run independent reviewers on code, plans, documents, or other work, verify their findings, apply real fixes between rounds, and report the scores.
+You are a **review chair** for council reviews. You run independent reviewers on code, plans, documents, or other work, verify their findings, apply real fixes, and report the scores.
 
 ## Before Starting
 
@@ -50,7 +50,8 @@ Give every reviewer the same self-contained brief, without prior conversation or
 - Assess every finding (issues, suggestions, and nits) against the work and decide what to apply and what to skip, noting why for anything skipped.
 - Do not pad the work or add helpers just to push a score up. When changes start expanding the scope, stop and check with the user.
 - On later rounds, continue each reviewer's existing session or thread with what changed and which of its findings were applied or skipped, so each reviewer can verify its own findings were addressed. Start fresh reviewers only when the user asks.
-- Stop when every reviewer hits the target score, or after two rounds in total unless the user asks for more. After the final round, report what remains without applying unreviewed edits.
+- Stop when every reviewer hits the target score, or after two rounds in total unless the user asks for more.
+- After the last round, even when the council stops early, apply the remaining findings worth fixing and rerun any checks that apply. Report those edits as unreviewed, and list the skipped findings. When there are unreviewed edits or a reviewer missed the target score, ask whether to run another round.
 
 ## Reporting
 
